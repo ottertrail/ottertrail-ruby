@@ -1,0 +1,92 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions: {}
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  rubygems:
+    name: Publish to RubyGems
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # The trusted publisher on RubyGems names this environment, so no other job can publish.
+    environment: release
+    permissions:
+      # The tag exists already, so `rake release` pushes none, and reading is enough.
+      contents: read
+      id-token: write
+    outputs:
+      prerelease: ${{ steps.version.outputs.prerelease }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ruby/setup-ruby@7eaac3fe3108dfb746bef3a3c1a21344d57923c7 # v1.348.0
+        with:
+          ruby-version: "4.0"
+          bundler-cache: true
+      - name: Check the tag and the version
+        id: version
+        run: |
+          version=$(ruby -e 'print Gem::Specification.load("ottertrail.gemspec").version')
+          if [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::The tag $GITHUB_REF_NAME does not match the gemspec's version $version."
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "prerelease=$(ruby -e 'print Gem::Version.new(ARGV[0]).prerelease?' "$version")" >> "$GITHUB_OUTPUT"
+      - run: bundle exec rake
+      - run: bundle exec rake build
+      # A version that is on RubyGems already, as one published by hand, or after a run whose
+      # GitHub release failed, only gets its release.
+      - name: Check whether RubyGems has the version
+        id: rubygems
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          status=$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' \
+            "https://rubygems.org/api/v2/rubygems/ottertrail/versions/$VERSION.json")
+          case "$status" in
+            200)
+              echo "::notice::ottertrail $VERSION is on RubyGems already, so it is not published again."
+              echo "published=true" >> "$GITHUB_OUTPUT"
+              ;;
+            404) echo "published=false" >> "$GITHUB_OUTPUT" ;;
+            *)
+              echo "::error::RubyGems answered $status about ottertrail $VERSION."
+              exit 1
+              ;;
+          esac
+      # No token: RubyGems trusts this workflow through OpenID Connect. The owner's account ID is
+      # needed only for the first version, which creates the gem from a pending trusted publisher.
+      - name: Publish
+        if: steps.rubygems.outputs.published == 'false'
+        uses: rubygems/release-gem@2654a0fe0dc39725c07fe84d7fe863a084f2424e # v1.5.0
+        with:
+          owner: ${{ vars.RUBYGEMS_OWNER_ID }}
+
+  github:
+    name: GitHub release
+    needs: rubygems
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PRERELEASE: ${{ needs.rubygems.outputs.prerelease }}
+        run: |
+          if [ "$PRERELEASE" = "true" ]; then
+            gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes --prerelease
+          else
+            gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes
+          fi

@@ -1,0 +1,21 @@
+module Ottertrail
+  VERSION: String
+
+  # Signs the ID of a signed-in user, so that Ottertrail can trust it.
+  def self.sign_user_id: (String | Integer user_id, ?String? secret_key) -> String
+
+  # Private: what the type check of lib/ needs.
+
+  SECRET_KEY_VARIABLE: String
+  SECRET_KEY: Regexp
+  MAX_USER_ID: Integer
+  MAX_SAFE_INTEGER: Integer
+  NOT_JS_WHITESPACE: Regexp
+  CONTROL_OR_SURROGATE: Regexp
+
+  private def self.clean_user_id: (untyped user_id) -> String
+  private def self.utf8: (String text) -> String
+  private def self.js_trim: (String text) -> String
+  private def self.utf16_length: (String text) -> Integer
+  private def self.clean_secret_key: (untyped secret_key) -> String
+end
