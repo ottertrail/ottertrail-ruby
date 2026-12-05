@@ -3,5 +3,5 @@
 target :lib do
   signature "sig"
   check "lib"
-  library "openssl"
+  library "openssl", "json", "net-http", "uri", "securerandom", "timeout"
 end

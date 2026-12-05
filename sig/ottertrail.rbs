@@ -1,8 +1,50 @@
 module Ottertrail
   VERSION: String
 
+  type property_value = String | Integer | Float | bool | nil
+
+  type event = {
+    name: String,
+    user_id: String | Integer,
+    ?properties: Hash[String | Symbol, property_value]?,
+    ?path: String?,
+    ?occurred_at: Time | Integer | nil,
+    ?id: String?
+  }
+
   # Signs the ID of a signed-in user, so that Ottertrail can trust it.
   def self.sign_user_id: (String | Integer user_id, ?String? secret_key) -> String
+
+  # Sends events of signed-in users from your server, and waits for the instance's answer.
+  def self.track: (
+    event | Array[event] events,
+    ?host: String?,
+    ?secret_key: String?,
+    ?environment: String?,
+    ?release: String?,
+    ?timeout: Numeric
+  ) -> Result
+
+  # Raised by Ottertrail.track when the instance refused the events, or every try failed.
+  class Error < StandardError
+    attr_reader status: Integer?
+    attr_reader code: String?
+
+    def initialize: (String message, ?status: Integer?, ?code: String?) -> void
+  end
+
+  # What the instance did with the events that Ottertrail.track sent.
+  class Result < Data
+    attr_reader stored: Integer
+    attr_reader too_old: Integer
+    attr_reader ignored: Integer
+
+    def self.new: (stored: Integer, too_old: Integer, ignored: Integer) -> Result
+                | (Integer stored, Integer too_old, Integer ignored) -> Result
+
+    def with: (?stored: Integer, ?too_old: Integer, ?ignored: Integer) -> Result
+    def to_h: () -> { stored: Integer, too_old: Integer, ignored: Integer }
+  end
 
   # Private: what the type check of lib/ needs.
 
@@ -12,10 +54,57 @@ module Ottertrail
   MAX_SAFE_INTEGER: Integer
   NOT_JS_WHITESPACE: Regexp
   CONTROL_OR_SURROGATE: Regexp
+  HOST_VARIABLE: String
+  EVENTS_PATH: String
+  MAX_EVENTS: Integer
+  MAX_EVENT_NAME: Integer
+  MAX_PATH: Integer
+  MAX_PROPERTIES: Integer
+  MAX_PROPERTY_NAME: Integer
+  MAX_PROPERTY_TEXT: Integer
+  MAX_PROPERTIES_BYTES: Integer
+  MAX_MOMENT: Integer
+  RESERVED_NAMES: Array[String]
+  EVENT_KEYS: Array[Symbol]
+  UUID: Regexp
+  ENVIRONMENT: Regexp
+  RELEASE: Regexp
+  LOCAL_HOSTS: Array[String]
+  DEFAULT_TIMEOUT: Integer
+  MAX_ATTEMPTS: Integer
+  RETRY_WAITS: Array[Integer]
+  MAX_RETRY_AFTER: Integer
+  RETRY_STATUSES: Array[Integer]
+  NETWORK_ERRORS: Array[singleton(Exception)]
 
   private def self.clean_user_id: (untyped user_id) -> String
-  private def self.utf8: (String text) -> String
+  private def self.utf8: (String text, String what) -> String
   private def self.js_trim: (String text) -> String
-  private def self.utf16_length: (String text) -> Integer
-  private def self.clean_secret_key: (untyped secret_key) -> String
+  private def self.utf16_length: (String text, Integer limit) -> Integer
+  private def self.clean_secret_key: (untyped secret_key, String method) -> String
+  private def self.clean_events: (untyped events) -> Array[Hash[Symbol, untyped]]
+  private def self.clean_event: (untyped event, Integer now) -> Hash[Symbol, untyped]
+  private def self.check_event_keys: (Hash[untyped, untyped] event) -> void
+  private def self.clean_id: (untyped id) -> String
+  private def self.clean_name: (untyped name) -> String
+  private def self.clean_occurred_at: (untyped occurred_at, Integer now) -> Integer
+  private def self.epoch_ms: (Time time) -> Integer
+  private def self.clean_path: (untyped path) -> String
+  private def self.clean_properties: (untyped properties) -> Hash[String, property_value]
+  private def self.clean_property_name: (untyped name) -> String
+  private def self.clean_property_value: (untyped value) -> property_value
+  private def self.clean_property_text: (String value) -> String
+  private def self.clean_environment: (untyped environment) -> String
+  private def self.clean_release: (untyped release) -> String
+  private def self.clean_timeout: (untyped timeout) -> Float
+  private def self.clean_host: (untyped host) -> URI::HTTP
+  private def self.parse_host: (String host) -> URI::Generic?
+  private def self.host_problem: (String text, URI::Generic uri) -> String?
+  private def self.send_events: (URI::HTTP uri, String key, String body, Float timeout) -> Result
+  private def self.post: (URI::HTTP uri, String key, String body, Float timeout) -> Net::HTTPResponse
+  private def self.retry_after: (String? value) -> Integer?
+  private def self.pause: (Integer seconds) -> void
+  private def self.read_result: (Net::HTTPResponse response, Integer status) -> Result
+  private def self.error_of: (Net::HTTPResponse response, Integer status) -> Error
+  private def self.parse_answer: (Net::HTTPResponse response) -> Hash[String, untyped]?
 end

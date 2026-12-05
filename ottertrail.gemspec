@@ -6,9 +6,10 @@ Gem::Specification.new do |spec|
   spec.name = "ottertrail"
   spec.version = Ottertrail::VERSION
   spec.authors = ["The Ottertrail authors"]
-  spec.summary = "Ruby SDK for Ottertrail: sign user IDs on your server."
+  spec.summary = "Ruby SDK for Ottertrail: sign user IDs and send events from your server."
   spec.description = "Signs the IDs of signed-in users with a project's secret key, " \
-    "so that Ottertrail can trust the user IDs that a site's tracker sends."
+    "so that Ottertrail can trust the user IDs that a site's tracker sends, and sends events " \
+    "of signed-in users from your server."
   spec.homepage = "https://github.com/ottertrail/ottertrail-ruby"
   spec.license = "MIT"
   spec.required_ruby_version = ">= 3.3"

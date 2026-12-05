@@ -2,6 +2,7 @@
 
 require "openssl"
 
+require_relative "ottertrail/track"
 require_relative "ottertrail/version"
 
 # The Ruby SDK for Ottertrail.
@@ -32,7 +33,7 @@ module Ottertrail
     # @raise [ArgumentError] If the ID or the key is not valid.
     def sign_user_id(user_id, secret_key = nil)
       id = clean_user_id(user_id)
-      key = clean_secret_key(secret_key.nil? ? ENV[SECRET_KEY_VARIABLE] : secret_key)
+      key = clean_secret_key(secret_key.nil? ? ENV[SECRET_KEY_VARIABLE] : secret_key, "sign_user_id")
       OpenSSL::HMAC.hexdigest("SHA256", key, id).force_encoding(Encoding::UTF_8)
     end
 
@@ -40,7 +41,7 @@ module Ottertrail
 
     def clean_user_id(user_id)
       text = case user_id
-      when String then utf8(user_id)
+      when String then utf8(user_id, "the user ID")
       when Integer
         unless user_id.between?(-MAX_SAFE_INTEGER, MAX_SAFE_INTEGER)
           raise ArgumentError,
@@ -52,7 +53,7 @@ module Ottertrail
       end
       # The tracker trims the ID before it sends it, so the trimmed text is what the instance checks.
       id = js_trim(text)
-      if id.empty? || utf16_length(id) > MAX_USER_ID
+      if id.empty? || utf16_length(id, MAX_USER_ID) > MAX_USER_ID
         raise ArgumentError,
           "Ottertrail: the user ID must be 1 to #{MAX_USER_ID} characters after trimming."
       end
@@ -63,13 +64,14 @@ module Ottertrail
       id
     end
 
-    def utf8(text)
+    # what: the text's name in the message, such as "the user ID".
+    def utf8(text, what)
       converted = (text.encoding == Encoding::UTF_8) ? text : text.encode(Encoding::UTF_8)
       return converted if converted.valid_encoding?
 
-      raise ArgumentError, "Ottertrail: the user ID must be valid UTF-8."
+      raise ArgumentError, "Ottertrail: #{what} must be valid UTF-8."
     rescue EncodingError
-      raise ArgumentError, "Ottertrail: the user ID must be valid UTF-8."
+      raise ArgumentError, "Ottertrail: #{what} must be valid UTF-8."
     end
 
     # Searches for the first and the last other character, which takes linear time on any input.
@@ -80,18 +82,19 @@ module Ottertrail
       text[first..text.rindex(NOT_JS_WHITESPACE)] || ""
     end
 
-    # JavaScript's length: a character above U+FFFF counts 2.
-    def utf16_length(text)
-      return text.length if text.length > MAX_USER_ID
+    # JavaScript's length: a character above U+FFFF counts 2. Any length above the limit is enough
+    # to refuse the text, so a long text is not converted.
+    def utf16_length(text, limit)
+      return text.length if text.length > limit
 
       text.encode(Encoding::UTF_16LE).bytesize / 2
     end
 
     # The messages never include the value: it is a secret.
-    def clean_secret_key(secret_key)
+    def clean_secret_key(secret_key, method)
       if secret_key.nil? || secret_key == ""
         raise ArgumentError,
-          "Ottertrail: no secret key. Pass it to Ottertrail.sign_user_id, or set OTTERTRAIL_SECRET_KEY."
+          "Ottertrail: no secret key. Pass it to Ottertrail.#{method}, or set OTTERTRAIL_SECRET_KEY."
       end
       raise TypeError, "Ottertrail: the secret key must be a string." unless secret_key.is_a?(String)
       # ascii_only? is false for bytes that are not valid, so the match never raises an error that

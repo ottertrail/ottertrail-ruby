@@ -2,7 +2,10 @@
 
 The Ruby SDK for [Ottertrail](https://ottertrail.dev), web analytics and error tracking.
 
-Version 0.1 has one method, `Ottertrail.sign_user_id`. It signs the ID of a signed-in user on your server, so that Ottertrail can trust that the ID came from you.
+It has two methods, for your server:
+
+- `Ottertrail.sign_user_id` signs the ID of a signed-in user, so that Ottertrail can trust that the ID came from you.
+- `Ottertrail.track` sends events of signed-in users from your server, such as a payment or a cancelled subscription.
 
 ## Install
 
@@ -134,6 +137,107 @@ It raises an `ArgumentError` when:
 - there is no secret key, or it is not `sk_` followed by 64 lower-case hex characters.
 
 The error message never contains the secret key.
+
+## Send events from your server
+
+Some events happen on your server, not in the browser: a payment, a renewed subscription, a cancelled order. `Ottertrail.track` sends them to Ottertrail with the project's secret key.
+
+```ruby
+require "ottertrail"
+
+# Reads OTTERTRAIL_HOST and OTTERTRAIL_SECRET_KEY.
+result = Ottertrail.track(
+  {name: "subscription_started", user_id: user.id, properties: {plan: "team"}}
+)
+result.stored # => 1
+```
+
+Set two variables where your server runs:
+
+```sh
+export OTTERTRAIL_HOST=https://your-instance.ottertrail.app
+export OTTERTRAIL_SECRET_KEY=sk_...
+```
+
+`OTTERTRAIL_HOST` is the address where your instance's dashboard opens. The secret key is in the project's settings: on the General tab, under Keys, press Show.
+
+The events show in Users and on each user's page, in Retention, and in Custom events. They do not show in Web analytics, Funnels, or Experiments, because those count visits, and an event from your server has no visit.
+
+### `Ottertrail.track(events, host: nil, secret_key: nil, environment: nil, release: nil, timeout: 10)`
+
+It sends the events in one request, waits for the answer, and returns an `Ottertrail::Result` with three counts:
+
+- `stored`: the events that were stored. An event that was sent before, with the same ID, counts here too.
+- `too_old`: the events more than 24 hours old. They are not stored.
+- `ignored`: the events that your plan does not store, for example above its monthly limit.
+
+`events` is one event, or an Array of 1 to 50. Each event is a Hash with Symbol keys:
+
+| Key            | Required | Value                                                                                                                                                                                                                            |
+| -------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `:name`        | Yes      | 1 to 200 characters, without control characters. The tracker's names are refused: `pageview`, `engagement`, `experiment`, `error`, `outbound_link`, `file_download`, `not_found`, and `vitals`.                                 |
+| `:user_id`     | Yes      | A `String`, or an `Integer` from -(2\*\*53 - 1) to 2\*\*53 - 1. It is trimmed as `Ottertrail.sign_user_id` trims it, and has 1 to 200 characters after that, on one line. Use the same ID as the tracker, so the events join that user. |
+| `:properties`  | No       | A flat Hash of at most 30 entries. Each name is a `String` or a `Symbol` of 1 to 100 characters. Each value is a `String` of at most 500 characters, an `Integer`, a finite `Float`, `true`, `false`, or `nil`. At most 8 KB as JSON. |
+| `:path`        | No       | The page that the event is about, such as `/checkout`. It starts with one `/`, and has at most 2,048 characters. The instance drops a query or a fragment.                                                                      |
+| `:occurred_at` | No       | When it happened: a `Time`, or an `Integer` of milliseconds since 1970. The default is now.                                                                                                                                      |
+| `:id`          | No       | A UUID. The default is a new random UUID. Send the same ID again, and the instance stores the event once.                                                                                                                       |
+
+The options:
+
+- `host`: the instance's address, such as `https://your-instance.ottertrail.app`. The default is `ENV["OTTERTRAIL_HOST"]`. It must start with `https://`. Only `localhost`, `127.0.0.1`, and `[::1]` can use `http://`.
+- `secret_key`: the project's secret key. The default is `ENV["OTTERTRAIL_SECRET_KEY"]`.
+- `environment`: such as `staging`. 1 to 64 letters, digits, dots, underscores, or hyphens, starting with a letter or a digit. Leave it out for production.
+- `release`: the release of your server, such as `api@2.3.0`. 1 to 200 characters, without spaces.
+- `timeout`: the seconds that each try waits to connect, to send, and for the answer. The default is 10.
+
+```ruby
+Ottertrail.track(
+  [
+    {name: "invoice_paid", user_id: 42, properties: {amount: 49.0, currency: "EUR"}},
+    {name: "seats_changed", user_id: 42, properties: {seats: 12}, occurred_at: Time.now - 60}
+  ],
+  environment: "staging",
+  release: "api@2.3.0"
+)
+```
+
+### Retries
+
+A request can fail on the way, or the instance can be busy. Then `Ottertrail.track` tries again, up to 3 tries in all. It retries after a network error or a timeout, and after the answers 429 and 503. It waits as long as the instance's `Retry-After` header says, at most 30 seconds. Without the header, it waits 1 second, then 2. Every try sends the same events with the same IDs, so the instance stores each one once.
+
+`Ottertrail.track` blocks while it waits. To keep a web request fast, call it from a background job.
+
+### Errors
+
+Before it sends anything, `Ottertrail.track` checks every argument. When one is wrong, it raises a `TypeError` for a wrong type, or an `ArgumentError` for a wrong value, and sends nothing. Each message starts with `Ottertrail: ` and says what is wrong.
+
+When the instance refuses the events, or when the last try fails, it raises an `Ottertrail::Error`:
+
+- `status`: the HTTP status, such as `401`. It is `nil` when no answer came.
+- `code`: the instance's error code, such as `unknown_key`, or `nil`.
+- `message`: the status, the code, and the instance's message.
+
+```ruby
+begin
+  Ottertrail.track({name: "invoice_paid", user_id: 42})
+rescue Ottertrail::Error => error
+  logger.warn("Ottertrail: #{error.status} #{error.code}")
+end
+```
+
+The codes:
+
+| Status | Code          | Why                                                                                  |
+| ------ | ------------- | ------------------------------------------------------------------------------------ |
+| 400    | `bad_request` | The request does not have the form that the instance expects.                       |
+| 400    | `bad_event`   | An event is not valid, for example its `occurred_at` is more than 5 minutes ahead.   |
+| 401    | `unknown_key` | No project has this secret key. It may have been replaced in the project's settings. |
+| 403    | `refused`     | The instance cannot save events now.                                                 |
+| 413    |               | The request is larger than 64 KB. Send fewer events at a time.                       |
+| 429    | `too_many`    | Too many events. Retried first.                                                      |
+| 503    | `unavailable` | The instance could not save the events. Retried first.                               |
+
+No error message contains the secret key.
 
 ## Ruby versions
 
