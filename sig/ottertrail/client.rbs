@@ -1,0 +1,70 @@
+module Ottertrail
+  # Raised by Ottertrail::Client when the instance refused a request, or its answer could not be
+  # read.
+  class APIError < Error
+    attr_reader api_message: String?
+
+    def initialize: (String message, status: Integer, ?code: String?, ?api_message: String?) -> void
+  end
+
+  # Raised by Ottertrail::Client when a request could not reach the instance after every try.
+  class NetworkError < Error
+  end
+
+  # A NetworkError for an answer that did not come within the timeout.
+  class TimeoutError < NetworkError
+  end
+
+  # A client of an instance's API, version 1, with a person's API key.
+  class Client
+    # The decoded JSON object of an answer. A later version of the API can add fields to it.
+    type answer = Hash[String, untyped]
+
+    # A path parameter, such as a project's ID.
+    type path_value = String | Integer
+
+    type query_value = String | Symbol | Integer | Float | bool
+
+    # A GET's query parameters, named as the API names them, such as :period or :"country.not".
+    # An Array repeats the parameter for each value. A nil value is left out.
+    type query = Hash[String | Symbol, query_value | Array[query_value] | nil]
+
+    # The JSON body of a POST, a PUT, or a PATCH.
+    type body = Hash[String | Symbol, untyped]
+
+    def initialize: (?host: String?, ?api_key: String?, ?timeout: Numeric) -> void
+
+    def inspect: () -> String
+    def to_s: () -> String
+    def pretty_print: (untyped printer) -> void
+
+    # Private: what the type check of lib/ needs.
+
+    KEY_VARIABLE: String
+    API_KEY: Regexp
+    REQUESTS: Hash[Symbol, singleton(Net::HTTPRequest)]
+    RETRY_STATUSES: Array[Integer]
+    POST_RETRY_STATUSES: Array[Integer]
+
+    @timeout: Float
+    @uri: URI::HTTP
+    @api_key: String
+
+    private def clean_api_key: (untyped api_key) -> String
+    private def request: (Symbol method, String path, ?untyped params) -> answer
+    private def retry?: (Symbol method, Integer status) -> bool
+    private def perform: (Symbol method, String target, String? body) -> Net::HTTPResponse
+    private def pause: (Integer seconds) -> void
+    private def segment: (untyped value) -> String
+    private def utf8: (String text) -> String
+    private def encode_query: (untyped params) -> String
+    private def param_name: (untyped name) -> String
+    private def query_value: (String name, untyped value) -> String
+    private def encode_body: (untyped params) -> String
+    private def read_answer: (Net::HTTPResponse response, Integer status) -> answer
+    private def api_error: (Net::HTTPResponse response, Integer status) -> APIError
+    private def moved_to: (String? location) -> String?
+    private def origin: (URI::Generic uri) -> String
+    private def network_error: (Exception error) -> NetworkError
+  end
+end

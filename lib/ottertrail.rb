@@ -3,6 +3,7 @@
 require "openssl"
 
 require_relative "ottertrail/track"
+require_relative "ottertrail/client"
 require_relative "ottertrail/version"
 
 # The Ruby SDK for Ottertrail.

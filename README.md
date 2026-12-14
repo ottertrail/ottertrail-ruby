@@ -2,10 +2,11 @@
 
 The Ruby SDK for [Ottertrail](https://ottertrail.dev), web analytics and error tracking.
 
-It has two methods, for your server:
+It has three parts, for your server and your scripts:
 
 - `Ottertrail.sign_user_id` signs the ID of a signed-in user, so that Ottertrail can trust that the ID came from you.
 - `Ottertrail.track` sends events of signed-in users from your server, such as a payment or a cancelled subscription.
+- `Ottertrail::Client` reads and changes your instance's data through its API, with an API key.
 
 ## Install
 
@@ -238,6 +239,104 @@ The codes:
 | 503    | `unavailable` | The instance could not save the events. Retried first.                               |
 
 No error message contains the secret key.
+
+## Read and change data with the API
+
+`Ottertrail::Client` calls your instance's API, version 1, with a person's API key. Each route of the API is one method.
+
+1. In Ottertrail, open the account's menu at the bottom of the rail, then **API keys**. Press **Create key**.
+2. Choose **Read only** or **Read and write**, then create the key and copy it. Ottertrail shows the key only once.
+3. Set two variables where your script or server runs:
+
+   ```sh
+   export OTTERTRAIL_HOST=https://your-instance.ottertrail.app
+   export OTTERTRAIL_API_KEY=otk_...
+   ```
+
+4. List the projects, then read Web analytics of one project for the last 30 days:
+
+   ```ruby
+   require "ottertrail"
+
+   # Reads OTTERTRAIL_HOST and OTTERTRAIL_API_KEY.
+   client = Ottertrail::Client.new
+
+   project = client.list_projects["projects"].first
+   report = client.web_analytics(project["id"], period: "30d", country: ["MY", "SG"])
+   report["current"]["visitors"] # => 1234
+   ```
+
+The [API reference](https://ottertrail.dev/docs/api) has a page for each route, with its parameters and an example answer.
+
+### `Ottertrail::Client.new(host: nil, api_key: nil, timeout: 10)`
+
+- `host`: the instance's address, such as `https://your-instance.ottertrail.app`. The default is `ENV["OTTERTRAIL_HOST"]`. It follows the rules of `Ottertrail.track`.
+- `api_key`: your API key, `otk_` followed by 64 lower-case hex characters. The default is `ENV["OTTERTRAIL_API_KEY"]`.
+- `timeout`: the seconds that each try waits to connect, to send, and for the answer. The default is 10.
+
+The client checks all three when you create it, before it sends a request. `inspect` shows the address and the timeout, but never the key. You can use one client in many threads, because each try opens its own connection.
+
+### Methods
+
+Each method has the name of its operation in the API's OpenAPI file, such as `list_projects`, `web_analytics`, or `update_check`. The comment of each method links to its page in the reference.
+
+- Path parameters come first, in the order of the path, as in `client.trace(project_id, trace_id)`.
+- A GET takes its query parameters in an optional Hash. Use the names of the reference, such as `period`, `entryPage`, or `"country.not"`. An Array sends the parameter once for each value. The client leaves out a parameter whose value is `nil`.
+- A POST, a PUT, or a PATCH takes its JSON body in a Hash. The body is required.
+- Each method returns the instance's answer as a Hash with String keys.
+
+```ruby
+client.web_analytics(project_id, period: "7d", "page.contains": "/blog", "country.not": "US")
+client.create_goal(project_id, name: "Pricing", step: {type: "page", path: "/pricing"})
+```
+
+A method that changes data needs a key with **Read and write**. Its comment says so. A key never deletes data: delete data in the dashboard.
+
+A later version of the API can add fields to an answer. The client returns them in the Hash, and your code can ignore them.
+
+### Retries
+
+The client tries a request up to 3 times in all.
+
+- It retries a GET, a PUT, or a PATCH after a network error, a timeout, or the answers 429, 502, 503, and 504.
+- It retries a POST only after 429, because the instance refuses it before it does any work.
+
+It waits as long as the instance's `Retry-After` header says, at most 30 seconds. Without the header, it waits 1 second, then 2. A method blocks while it waits.
+
+### Errors
+
+When an argument is wrong, a method raises a `TypeError` or an `ArgumentError` before it sends the request.
+
+When the instance refuses a request, the method raises an `Ottertrail::APIError`:
+
+- `status`: the HTTP status, such as `403`.
+- `code`: the instance's error code, such as `read_only`, or `nil`.
+- `api_message`: the instance's message, which says what to correct, or `nil`.
+- `message`: the status, the code, and the instance's message.
+
+[API keys](https://ottertrail.dev/docs/instance/api-keys#answers-that-refuse-a-request) lists the codes. An `Ottertrail::APIError` also comes when the answer is not a JSON object.
+
+The client does not follow a redirect, so that the key goes only to the host that you chose. An instance on a domain of its own answers its `ottertrail.app` address with a 307. The error's message then names the new address. Use that address as the host.
+
+When a request cannot reach the instance after every try, the method raises an `Ottertrail::NetworkError`. Its `status` and `code` are `nil`. When the answer does not come within the timeout, the error is an `Ottertrail::TimeoutError`, which is a kind of `Ottertrail::NetworkError`.
+
+Each of these errors is an `Ottertrail::Error`. Their messages never contain the API key.
+
+```ruby
+begin
+  client.list_projects
+rescue Ottertrail::APIError => error
+  logger.warn("Ottertrail: #{error.status} #{error.code}")
+rescue Ottertrail::NetworkError => error
+  logger.warn(error.message)
+end
+```
+
+### Limits
+
+- Each answer is a plain Hash. Typed models of the answers are planned for a later version.
+- All of a person's keys together make 100 requests an hour on Hobby, and 300 on other plans. Above that, the instance answers 429.
+- The client sends one request at a time for each call. Its methods block until the answer comes.
 
 ## Ruby versions
 

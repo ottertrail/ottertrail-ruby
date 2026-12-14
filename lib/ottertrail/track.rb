@@ -2,9 +2,9 @@
 
 require "json"
 require "net/http"
-require "openssl"
 require "securerandom"
-require "uri"
+
+require_relative "transport"
 
 module Ottertrail
   # Raised by Ottertrail.track when the instance refused the events, or when they could not be
@@ -29,7 +29,6 @@ module Ottertrail
   # - +ignored+: the events that the instance's plan does not store, as above its limit.
   Result = Data.define(:stored, :too_old, :ignored)
 
-  HOST_VARIABLE = "OTTERTRAIL_HOST"
   EVENTS_PATH = "/api/server-events"
   MAX_EVENTS = 50
   MAX_EVENT_NAME = 200
@@ -50,22 +49,10 @@ module Ottertrail
   # The rule of the tracker's data-release. Its \s is JavaScript's: the controls among them, and
   # Zs, U+2028, U+2029, and U+FEFF.
   RELEASE = /\A[^\p{Cc}\p{Cs}\p{Zs}\u2028\u2029\uFEFF]{1,200}\z/
-  LOCAL_HOSTS = %w[localhost 127.0.0.1 [::1]].freeze
-  DEFAULT_TIMEOUT = 10
-  MAX_ATTEMPTS = 3
-  # The waits before the second and the third try, when the instance does not say.
-  RETRY_WAITS = [1, 2].freeze
-  MAX_RETRY_AFTER = 30
   RETRY_STATUSES = [429, 503].freeze
-  # A broken answer counts too: a proxy or a dropped connection can cut it.
-  NETWORK_ERRORS = [
-    IOError, SocketError, SystemCallError, Timeout::Error, OpenSSL::SSL::SSLError,
-    Net::HTTPBadResponse, Net::ProtocolError
-  ].freeze
-  private_constant :HOST_VARIABLE, :EVENTS_PATH, :MAX_EVENTS, :MAX_EVENT_NAME, :MAX_PATH,
-    :MAX_PROPERTIES, :MAX_PROPERTY_NAME, :MAX_PROPERTY_TEXT, :MAX_PROPERTIES_BYTES, :MAX_MOMENT,
-    :RESERVED_NAMES, :EVENT_KEYS, :UUID, :ENVIRONMENT, :RELEASE, :LOCAL_HOSTS, :DEFAULT_TIMEOUT,
-    :MAX_ATTEMPTS, :RETRY_WAITS, :MAX_RETRY_AFTER, :RETRY_STATUSES, :NETWORK_ERRORS
+  private_constant :EVENTS_PATH, :MAX_EVENTS, :MAX_EVENT_NAME, :MAX_PATH, :MAX_PROPERTIES,
+    :MAX_PROPERTY_NAME, :MAX_PROPERTY_TEXT, :MAX_PROPERTIES_BYTES, :MAX_MOMENT, :RESERVED_NAMES,
+    :EVENT_KEYS, :UUID, :ENVIRONMENT, :RELEASE, :RETRY_STATUSES
 
   class << self
     # Sends events of signed-in users from your server, and waits for the instance's answer.
@@ -84,13 +71,13 @@ module Ottertrail
     # @raise [ArgumentError] If an argument is not valid. Nothing is sent then.
     # @raise [Ottertrail::Error] If the instance refused the events, or every try failed.
     def track(events, host: nil, secret_key: nil, environment: nil, release: nil,
-      timeout: DEFAULT_TIMEOUT)
+      timeout: Transport::DEFAULT_TIMEOUT)
       batch = {v: 1} # : Hash[Symbol, untyped]
       batch[:environment] = clean_environment(environment) unless environment.nil?
       batch[:release] = clean_release(release) unless release.nil?
       batch[:events] = clean_events(events)
-      seconds = clean_timeout(timeout)
-      uri = clean_host(host.nil? ? ENV[HOST_VARIABLE] : host)
+      seconds = Transport.clean_timeout(timeout)
+      uri = Transport.clean_host(host.nil? ? ENV[Transport::HOST_VARIABLE] : host)
       key = clean_secret_key(secret_key.nil? ? ENV[SECRET_KEY_VARIABLE] : secret_key, "track")
       # One body for every try, so that the instance stores each event once, by its ID.
       send_events(uri, key, JSON.generate(batch), seconds)
@@ -286,98 +273,36 @@ module Ottertrail
         "Ottertrail: the release must be 1 to 200 characters, without spaces or control characters."
     end
 
-    def clean_timeout(timeout)
-      seconds = case timeout
-      when Integer, Float, Rational then timeout.to_f
-      else raise TypeError, "Ottertrail: the timeout must be a number of seconds."
-      end
-      return seconds if seconds.positive? && seconds.finite?
-
-      raise ArgumentError, "Ottertrail: the timeout must be a number of seconds above 0."
-    end
-
-    def clean_host(host)
-      if host.nil? || host == ""
-        raise ArgumentError,
-          "Ottertrail: no instance address. Pass host:, or set #{HOST_VARIABLE}, to the address " \
-          "where the instance's dashboard opens, such as https://name.ottertrail.app."
-      end
-      raise TypeError, "Ottertrail: the host must be a string." unless host.is_a?(String)
-
-      uri = parse_host(host)
-      problem = uri.nil? ? "is not a URL" : host_problem(host, uri)
-      return uri if uri.is_a?(URI::HTTP) && problem.nil?
-
-      raise ArgumentError,
-        "Ottertrail: the host #{problem}. Use the address where the " \
-        "instance's dashboard opens, such as https://name.ottertrail.app."
-    end
-
-    def parse_host(host)
-      host.ascii_only? ? URI.parse(host) : nil
-    rescue URI::InvalidURIError
-      nil
-    end
-
-    def host_problem(text, uri)
-      scheme = "must start with https:// (http:// only for localhost)"
-      return scheme unless uri.is_a?(URI::HTTP)
-
-      name = uri.host.to_s.downcase
-      return "is not a URL" if name.empty?
-      return scheme unless uri.scheme == "https" || LOCAL_HOSTS.include?(name)
-      return "must not have a user name or a password" unless uri.userinfo.nil?
-      if !["", "/"].include?(uri.path) || text.include?("?") || text.include?("#")
-        return "must have no path, query, or fragment"
-      end
-      nil
-    end
-
     def send_events(uri, key, body, timeout)
       attempt = 1
       loop do
         response = begin
           post(uri, key, body, timeout)
-        rescue *NETWORK_ERRORS => error
-          raise Error, "Ottertrail: the events could not be sent: #{error.message}" if attempt == MAX_ATTEMPTS
+        rescue *Transport::NETWORK_ERRORS => error
+          if attempt == Transport::MAX_ATTEMPTS
+            raise Error, "Ottertrail: the events could not be sent: #{error.message}"
+          end
 
-          pause(RETRY_WAITS.fetch(attempt - 1))
+          pause(Transport.wait(nil, attempt))
           attempt += 1
           next
         end
         status = response.code.to_i
         return read_result(response, status) if status == 202
-        raise error_of(response, status) unless RETRY_STATUSES.include?(status) && attempt < MAX_ATTEMPTS
+        unless RETRY_STATUSES.include?(status) && attempt < Transport::MAX_ATTEMPTS
+          raise error_of(response, status)
+        end
 
-        pause(retry_after(response["retry-after"]) || RETRY_WAITS.fetch(attempt - 1))
+        pause(Transport.wait(response, attempt))
         attempt += 1
       end
     end
 
     def post(uri, key, body, timeout)
-      http = Net::HTTP.new(uri.hostname.to_s, uri.port)
-      http.use_ssl = uri.scheme == "https"
-      http.open_timeout = timeout
-      http.read_timeout = timeout
-      http.write_timeout = timeout
-      http.ssl_timeout = timeout
-      # The tries are counted here, with the waits that the instance asks for.
-      http.max_retries = 0
-      request = Net::HTTP::Post.new(EVENTS_PATH)
-      request["Authorization"] = "Bearer #{key}"
+      request = Net::HTTP::Post.new(EVENTS_PATH, Transport.headers(key))
       request["Content-Type"] = "application/json"
-      request["Accept"] = "application/json"
-      request["User-Agent"] = "ottertrail-ruby/#{VERSION}"
       request.body = body
-      http.start { |connection| connection.request(request) }
-    end
-
-    # Seconds as digits, at most MAX_RETRY_AFTER. Nil for anything else, such as a date.
-    def retry_after(value)
-      text = value.to_s.strip
-      return nil unless /\A\d{1,9}\z/.match?(text)
-
-      [text.to_i, MAX_RETRY_AFTER].min
+      Transport.connect(uri, timeout) { |connection| connection.request(request) }
     end
 
     def pause(seconds)
@@ -385,7 +310,7 @@ module Ottertrail
     end
 
     def read_result(response, status)
-      answer = parse_answer(response)
+      answer = Transport.parse_answer(response)
       counts = answer&.values_at("stored", "tooOld", "ignored")
       if counts.nil? || !counts.all? { |count| count.is_a?(Integer) && count >= 0 }
         raise Error.new("Ottertrail: the instance's answer could not be read.", status:)
@@ -395,23 +320,8 @@ module Ottertrail
     end
 
     def error_of(response, status)
-      answer = parse_answer(response)
-      code = answer && answer["error"]
-      code = nil unless code.is_a?(String)
-      message = answer && answer["message"]
-      text = "Ottertrail: the instance answered #{status}"
-      text += " #{code}" if code
-      text += message.is_a?(String) ? ": #{message}" : "."
+      text, code, _message = Transport.refusal(response, status)
       Error.new(text, status:, code:)
-    end
-
-    def parse_answer(response)
-      return nil unless response["content-type"].to_s.downcase.start_with?("application/json")
-
-      answer = JSON.parse(response.body.to_s)
-      answer.is_a?(Hash) ? answer : nil
-    rescue JSON::ParserError
-      nil
     end
   end
 end

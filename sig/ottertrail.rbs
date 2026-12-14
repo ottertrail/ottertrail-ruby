@@ -25,13 +25,36 @@ module Ottertrail
     ?timeout: Numeric
   ) -> Result
 
-  # Raised by Ottertrail.track when the instance refused the events, or every try failed.
+  # Raised by Ottertrail.track when the instance refused the events, or every try failed, and the
+  # base of Ottertrail::Client's errors.
   class Error < StandardError
     attr_reader status: Integer?
     attr_reader code: String?
 
     def initialize: (String message, ?status: Integer?, ?code: String?) -> void
+  
+  # What Ottertrail.track and Ottertrail::Client share.
+  module Transport
+    HOST_VARIABLE: String
+    LOCAL_HOSTS: Array[String]
+    DEFAULT_TIMEOUT: Integer
+    MAX_ATTEMPTS: Integer
+    RETRY_WAITS: Array[Integer]
+    MAX_RETRY_AFTER: Integer
+    NETWORK_ERRORS: Array[singleton(Exception)]
+
+    def self.clean_timeout: (untyped timeout) -> Float
+    def self.clean_host: (untyped host) -> URI::HTTP
+    def self.parse_host: (String host) -> URI::Generic?
+    def self.host_problem: (String text, URI::Generic uri) -> String?
+    def self.connect: (URI::HTTP uri, Float timeout) { (Net::HTTP connection) -> Net::HTTPResponse } -> Net::HTTPResponse
+    def self.headers: (String key) -> Hash[String, String]
+    def self.retry_after: (String? value) -> Integer?
+    def self.wait: (Net::HTTPResponse? response, Integer attempt) -> Integer
+    def self.refusal: (Net::HTTPResponse response, Integer status) -> [String, String?, String?]
+    def self.parse_answer: (Net::HTTPResponse response) -> Hash[String, untyped]?
   end
+end
 
   # What the instance did with the events that Ottertrail.track sent.
   class Result < Data
@@ -44,7 +67,29 @@ module Ottertrail
 
     def with: (?stored: Integer, ?too_old: Integer, ?ignored: Integer) -> Result
     def to_h: () -> { stored: Integer, too_old: Integer, ignored: Integer }
+  
+  # What Ottertrail.track and Ottertrail::Client share.
+  module Transport
+    HOST_VARIABLE: String
+    LOCAL_HOSTS: Array[String]
+    DEFAULT_TIMEOUT: Integer
+    MAX_ATTEMPTS: Integer
+    RETRY_WAITS: Array[Integer]
+    MAX_RETRY_AFTER: Integer
+    NETWORK_ERRORS: Array[singleton(Exception)]
+
+    def self.clean_timeout: (untyped timeout) -> Float
+    def self.clean_host: (untyped host) -> URI::HTTP
+    def self.parse_host: (String host) -> URI::Generic?
+    def self.host_problem: (String text, URI::Generic uri) -> String?
+    def self.connect: (URI::HTTP uri, Float timeout) { (Net::HTTP connection) -> Net::HTTPResponse } -> Net::HTTPResponse
+    def self.headers: (String key) -> Hash[String, String]
+    def self.retry_after: (String? value) -> Integer?
+    def self.wait: (Net::HTTPResponse? response, Integer attempt) -> Integer
+    def self.refusal: (Net::HTTPResponse response, Integer status) -> [String, String?, String?]
+    def self.parse_answer: (Net::HTTPResponse response) -> Hash[String, untyped]?
   end
+end
 
   # Private: what the type check of lib/ needs.
 
@@ -54,7 +99,6 @@ module Ottertrail
   MAX_SAFE_INTEGER: Integer
   NOT_JS_WHITESPACE: Regexp
   CONTROL_OR_SURROGATE: Regexp
-  HOST_VARIABLE: String
   EVENTS_PATH: String
   MAX_EVENTS: Integer
   MAX_EVENT_NAME: Integer
@@ -69,13 +113,7 @@ module Ottertrail
   UUID: Regexp
   ENVIRONMENT: Regexp
   RELEASE: Regexp
-  LOCAL_HOSTS: Array[String]
-  DEFAULT_TIMEOUT: Integer
-  MAX_ATTEMPTS: Integer
-  RETRY_WAITS: Array[Integer]
-  MAX_RETRY_AFTER: Integer
   RETRY_STATUSES: Array[Integer]
-  NETWORK_ERRORS: Array[singleton(Exception)]
 
   private def self.clean_user_id: (untyped user_id) -> String
   private def self.utf8: (String text, String what) -> String
@@ -96,15 +134,31 @@ module Ottertrail
   private def self.clean_property_text: (String value) -> String
   private def self.clean_environment: (untyped environment) -> String
   private def self.clean_release: (untyped release) -> String
-  private def self.clean_timeout: (untyped timeout) -> Float
-  private def self.clean_host: (untyped host) -> URI::HTTP
-  private def self.parse_host: (String host) -> URI::Generic?
-  private def self.host_problem: (String text, URI::Generic uri) -> String?
   private def self.send_events: (URI::HTTP uri, String key, String body, Float timeout) -> Result
   private def self.post: (URI::HTTP uri, String key, String body, Float timeout) -> Net::HTTPResponse
-  private def self.retry_after: (String? value) -> Integer?
   private def self.pause: (Integer seconds) -> void
   private def self.read_result: (Net::HTTPResponse response, Integer status) -> Result
   private def self.error_of: (Net::HTTPResponse response, Integer status) -> Error
-  private def self.parse_answer: (Net::HTTPResponse response) -> Hash[String, untyped]?
+
+  # What Ottertrail.track and Ottertrail::Client share.
+  module Transport
+    HOST_VARIABLE: String
+    LOCAL_HOSTS: Array[String]
+    DEFAULT_TIMEOUT: Integer
+    MAX_ATTEMPTS: Integer
+    RETRY_WAITS: Array[Integer]
+    MAX_RETRY_AFTER: Integer
+    NETWORK_ERRORS: Array[singleton(Exception)]
+
+    def self.clean_timeout: (untyped timeout) -> Float
+    def self.clean_host: (untyped host) -> URI::HTTP
+    def self.parse_host: (String host) -> URI::Generic?
+    def self.host_problem: (String text, URI::Generic uri) -> String?
+    def self.connect: (URI::HTTP uri, Float timeout) { (Net::HTTP connection) -> Net::HTTPResponse } -> Net::HTTPResponse
+    def self.headers: (String key) -> Hash[String, String]
+    def self.retry_after: (String? value) -> Integer?
+    def self.wait: (Net::HTTPResponse? response, Integer attempt) -> Integer
+    def self.refusal: (Net::HTTPResponse response, Integer status) -> [String, String?, String?]
+    def self.parse_answer: (Net::HTTPResponse response) -> Hash[String, untyped]?
+  end
 end

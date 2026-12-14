@@ -1,0 +1,662 @@
+# This file is generated from test/openapi.json by script/generate_operations.rb.
+# Do not change it by hand: change the script or the file, then run `bundle exec rake generate`.
+
+module Ottertrail
+  class Client
+    # Projects.
+    #
+    # Lists the projects (sites and apps) that the key can read, with each one's ID, name, timezone,
+    # sites, and last event time.
+    #
+    # https://ottertrail.dev/docs/api/projects/list-projects
+    def list_projects: () -> answer
+
+    # Create a project.
+    #
+    # Creates a project with a name, a timezone, and sites, and returns its ID and public key. The
+    # plan limits how many projects an instance has.
+    #
+    # Needs an API key with Read and write.
+    #
+    # https://ottertrail.dev/docs/api/projects/create-project
+    def create_project: (body body) -> answer
+
+    # Environments and releases.
+    #
+    # Lists a project's environments and releases, with their event counts, production first, then
+    # by their latest event. Each environment has its 50 newest releases.
+    #
+    # https://ottertrail.dev/docs/api/projects/list-environments
+    def list_environments: (path_value project_id) -> answer
+
+    # Add a site.
+    #
+    # Adds one site to a project's allowed sites so its pages can send events. A person confirms it
+    # before monitors check it.
+    #
+    # Needs an API key with Read and write.
+    #
+    # https://ottertrail.dev/docs/api/projects/add-site
+    def add_site: (path_value project_id, body body) -> answer
+
+    # Project settings.
+    #
+    # Returns a project's settings, sites, unconfirmed sites, public key, tracking switches, and
+    # filters. Only a person changes settings other than the name and new sites.
+    #
+    # Needs an API key with Read and write.
+    #
+    # https://ottertrail.dev/docs/api/projects/project-settings
+    def project_settings: (path_value project_id) -> answer
+
+    # Rename a project.
+    #
+    # Gives a project a new name.
+    #
+    # Needs an API key with Read and write.
+    #
+    # https://ottertrail.dev/docs/api/projects/rename-project
+    def rename_project: (path_value project_id, body body) -> answer
+
+    # Change a note.
+    #
+    # Changes the text of a note that this API key wrote. Read note IDs from the error, alert, or
+    # incident history.
+    #
+    # Needs an API key with Read and write.
+    #
+    # https://ottertrail.dev/docs/api/projects/edit-note
+    def edit_note: (path_value project_id, path_value note_id, body body) -> answer
+
+    # People who can be assigned.
+    #
+    # Lists the owners and editors who can be assigned a project's errors, alerts, and incidents,
+    # with their member IDs.
+    #
+    # Needs an API key with Read and write.
+    #
+    # https://ottertrail.dev/docs/api/projects/list-assignable-people
+    def list_assignable_people: (path_value project_id) -> answer
+
+    # Web analytics.
+    #
+    # Returns a project's visitors, sessions, page views, bounce rate, session duration, chart, and
+    # top pages, sources, campaigns, events, locations, and devices.
+    #
+    # https://ottertrail.dev/docs/api/analytics/web-analytics
+    def web_analytics: (path_value project_id, ?query query) -> answer
+
+    # Web analytics list.
+    #
+    # Returns up to 10,000 rows of one web analytics list, as pages, sources, countries, or events.
+    #
+    # https://ottertrail.dev/docs/api/analytics/web-analytics-list
+    def web_analytics_list: (path_value project_id, ?query query) -> answer
+
+    # Filter values.
+    #
+    # Returns the values that one filter can take, as the pages or countries seen.
+    #
+    # https://ottertrail.dev/docs/api/analytics/filter-values
+    def filter_values: (path_value project_id, ?query query) -> answer
+
+    # Right now.
+    #
+    # Returns the number of visitors on the site in the last 5 minutes.
+    #
+    # https://ottertrail.dev/docs/api/analytics/right-now
+    def right_now: (path_value project_id, ?query query) -> answer
+
+    # Custom events.
+    #
+    # Returns the site's custom events, with their counts.
+    #
+    # https://ottertrail.dev/docs/api/analytics/custom-events
+    def custom_events: (path_value project_id, ?query query) -> answer
+
+    # Custom event.
+    #
+    # Returns one custom event's counts, chart, properties with their top values, pages, sources,
+    # and devices.
+    #
+    # https://ottertrail.dev/docs/api/analytics/custom-event
+    def custom_event: (path_value project_id, ?query query) -> answer
+
+    # Custom event list.
+    #
+    # Returns up to 10,000 rows of one list of a custom event.
+    #
+    # https://ottertrail.dev/docs/api/analytics/custom-event-list
+    def custom_event_list: (path_value project_id, ?query query) -> answer
+
+    # Goals.
+    #
+    # Lists a project's goals, with their IDs. A goal is a page, an event, a link, or a file.
+    #
+    # https://ottertrail.dev/docs/api/analytics/list-goals
+    def list_goals: (path_value project_id) -> answer
+
+    # Create a goal.
+    #
+    # Creates a goal that reports count in visitors, including past days. A project has at most 20
+    # goals.
+    #
+    # Needs an API key with Read and write.
+    #
+    # https://ottertrail.dev/docs/api/analytics/create-goal
+    def create_goal: (path_value project_id, body body) -> answer
+
+    # Funnels.
+    #
+    # Lists a project's funnels, with their IDs and steps.
+    #
+    # https://ottertrail.dev/docs/api/analytics/list-funnels
+    def list_funnels: (path_value project_id) -> answer
+
+    # Create a funnel.
+    #
+    # Creates a funnel of 2 to 8 ordered steps, counted by visitors in one session. A project has at
+    # most 20 funnels.
+    #
+    # Needs an API key with Read and write.
+    #
+    # https://ottertrail.dev/docs/api/analytics/create-funnel
+    def create_funnel: (path_value project_id, body body) -> answer
+
+    # Funnel.
+    #
+    # Returns how many visitors reached each step of a funnel, in order, in one session.
+    #
+    # https://ottertrail.dev/docs/api/analytics/funnel
+    def funnel: (path_value project_id, ?query query) -> answer
+
+    # Journeys.
+    #
+    # Returns the most common paths through sessions, of 2 to 5 steps, counted by session.
+    #
+    # https://ottertrail.dev/docs/api/analytics/journeys
+    def journeys: (path_value project_id, ?query query) -> answer
+
+    # Experiments.
+    #
+    # Returns a project's A/B tests, with each variant's sessions, conversions, and change from the
+    # baseline, with a 95% confidence interval.
+    #
+    # https://ottertrail.dev/docs/api/analytics/experiments
+    def experiments: (path_value project_id, ?query query) -> answer
+
+    # Choose an experiment's goal and base.
+    #
+    # Chooses the goal and base variant for an experiment.
+    #
+    # Needs an API key with Read and write.
+    #
+    # https://ottertrail.dev/docs/api/analytics/set-experiment
+    def set_experiment: (path_value project_id, body body) -> answer
+
+    # Speed.
+    #
+    # Returns the 75th percentile and Google's ratings for LCP, INP, CLS, FCP, and TTFB. It shows
+    # LCP, INP, and CLS by day, device, and page.
+    #
+    # https://ottertrail.dev/docs/api/analytics/speed
+    def speed: (path_value project_id, ?query query) -> answer
+
+    # Segments.
+    #
+    # Lists a project's saved segments and your personal segments, with their IDs, names, filters,
+    # and `updatedAt` values.
+    #
+    # Needs an API key with Read and write.
+    #
+    # https://ottertrail.dev/docs/api/analytics/list-segments
+    def list_segments: (path_value project_id) -> answer
+
+    # Create a personal segment.
+    #
+    # Saves report filters as a personal segment that only you see.
+    #
+    # Needs an API key with Read and write.
+    #
+    # https://ottertrail.dev/docs/api/analytics/create-personal-segment
+    def create_personal_segment: (path_value project_id, body body) -> answer
+
+    # Change a personal segment.
+    #
+    # Changes one of your personal segments. Send its whole `name`, `filters`, and `updatedAt` from
+    # `GET /api/v1/projects/:projectId/segments`.
+    #
+    # Needs an API key with Read and write.
+    #
+    # https://ottertrail.dev/docs/api/analytics/update-personal-segment
+    def update_personal_segment: (path_value project_id, path_value segment_id, body body) -> answer
+
+    # Create a project segment.
+    #
+    # Saves report filters as a project segment that everyone who opens the project sees.
+    #
+    # Needs an API key with Read and write.
+    #
+    # https://ottertrail.dev/docs/api/analytics/create-project-segment
+    def create_project_segment: (path_value project_id, body body) -> answer
+
+    # Change a project segment.
+    #
+    # Changes a project segment. Send its whole `name`, `filters`, and `updatedAt` from `GET
+    # /api/v1/projects/:projectId/segments`.
+    #
+    # Needs an API key with Read and write.
+    #
+    # https://ottertrail.dev/docs/api/analytics/update-project-segment
+    def update_project_segment: (path_value project_id, path_value segment_id, body body) -> answer
+
+    # Change a goal.
+    #
+    # Changes a goal from `GET /api/v1/projects/:projectId/goals`. Send its whole `name` and `step`.
+    #
+    # Needs an API key with Read and write.
+    #
+    # https://ottertrail.dev/docs/api/analytics/update-goal
+    def update_goal: (path_value project_id, path_value goal_id, body body) -> answer
+
+    # Change a funnel.
+    #
+    # Changes a funnel from `GET /api/v1/projects/:projectId/funnels`. Send its whole `name` and
+    # `steps`.
+    #
+    # Needs an API key with Read and write.
+    #
+    # https://ottertrail.dev/docs/api/analytics/update-funnel
+    def update_funnel: (path_value project_id, path_value funnel_id, body body) -> answer
+
+    # End an experiment.
+    #
+    # Ends an experiment in every environment so its counts stop at this moment. Ending it again
+    # keeps the first end time.
+    #
+    # Needs an API key with Read and write.
+    #
+    # https://ottertrail.dev/docs/api/analytics/end-experiment
+    def end_experiment: (path_value project_id, body body) -> answer
+
+    # Resume an experiment.
+    #
+    # Resumes an ended experiment so it counts its whole run again, including events after its end.
+    #
+    # Needs an API key with Read and write.
+    #
+    # https://ottertrail.dev/docs/api/analytics/resume-experiment
+    def resume_experiment: (path_value project_id, body body) -> answer
+
+    # Errors.
+    #
+    # Returns a project's error groups from browsers and servers, with each group's message, count,
+    # affected users, and first and last time seen.
+    #
+    # https://ottertrail.dev/docs/api/errors/list-errors
+    def list_errors: (path_value project_id, ?query query) -> answer
+
+    # Error.
+    #
+    # Returns one error group's latest stack trace, daily counts, browsers, releases, and trace and
+    # replay IDs.
+    #
+    # https://ottertrail.dev/docs/api/errors/error
+    def error: (path_value project_id, path_value fingerprint, ?query query) -> answer
+
+    # Resolve, ignore, or reopen an error.
+    #
+    # Sets an error group from `GET /api/v1/projects/:projectId/errors` to `resolved`, `ignored`, or
+    # `unresolved`. People on the error receive an email.
+    #
+    # Needs an API key with Read and write.
+    #
+    # https://ottertrail.dev/docs/api/errors/set-error-status
+    def set_error_status: (path_value project_id, path_value fingerprint, body body) -> answer
+
+    # Error history.
+    #
+    # Returns an error group's history, oldest first: status changes, assignees, notes with their
+    # IDs, and when it returned.
+    #
+    # Needs an API key with Read and write.
+    #
+    # https://ottertrail.dev/docs/api/errors/error-history
+    def error_history: (path_value project_id, path_value fingerprint) -> answer
+
+    # Write a note on an error.
+    #
+    # Writes a note of up to 2,000 characters on an error group. People on the error receive an
+    # email.
+    #
+    # Needs an API key with Read and write.
+    #
+    # https://ottertrail.dev/docs/api/errors/add-error-note
+    def add_error_note: (path_value project_id, path_value fingerprint, body body) -> answer
+
+    # Assign an error.
+    #
+    # Assigns an error group to a person from `GET /api/v1/projects/:projectId/people`, or removes
+    # its assignee with `null`. The assignee receives an email.
+    #
+    # Needs an API key with Read and write.
+    #
+    # https://ottertrail.dev/docs/api/errors/assign-error
+    def assign_error: (path_value project_id, path_value fingerprint, body body) -> answer
+
+    # Logs.
+    #
+    # Returns a project's OpenTelemetry log lines, newest first. Ottertrail keeps log lines for 30
+    # days.
+    #
+    # https://ottertrail.dev/docs/api/telemetry/search-logs
+    def search_logs: (path_value project_id, ?query query) -> answer
+
+    # Traces.
+    #
+    # Returns a project's OpenTelemetry traces, newest first. Ottertrail keeps traces for 30 days.
+    #
+    # https://ottertrail.dev/docs/api/telemetry/list-traces
+    def list_traces: (path_value project_id, ?query query) -> answer
+
+    # Trace.
+    #
+    # Returns one trace's spans, with their services, start times, durations, statuses, and
+    # attributes.
+    #
+    # https://ottertrail.dev/docs/api/telemetry/trace
+    def trace: (path_value project_id, path_value trace_id) -> answer
+
+    # Trace logs.
+    #
+    # Returns one trace's log lines in time order, 50 at a time.
+    #
+    # https://ottertrail.dev/docs/api/telemetry/trace-logs
+    def trace_logs: (path_value project_id, path_value trace_id, ?query query) -> answer
+
+    # Services.
+    #
+    # Returns a project's OpenTelemetry services, each with its requests, errors, and latency.
+    #
+    # https://ottertrail.dev/docs/api/telemetry/list-services
+    def list_services: (path_value project_id, ?query query) -> answer
+
+    # Service.
+    #
+    # Returns one service's routes, with each route's requests, failed requests, and latency
+    # percentiles, and the service's charts.
+    #
+    # https://ottertrail.dev/docs/api/telemetry/service
+    def service: (path_value project_id, path_value service, ?query query) -> answer
+
+    # Databases.
+    #
+    # Returns the databases that a project's services call, each with its queries, time, and errors.
+    #
+    # https://ottertrail.dev/docs/api/telemetry/list-databases
+    def list_databases: (path_value project_id, ?query query) -> answer
+
+    # Database.
+    #
+    # Returns one database's query shapes (SQL without values), each with its calls, total time, and
+    # latency percentiles.
+    #
+    # https://ottertrail.dev/docs/api/telemetry/database
+    def database: (path_value project_id, ?query query) -> answer
+
+    # Query shape.
+    #
+    # Returns one query shape's chart and slowest calls. Slow calls cover at most the last 30 days.
+    #
+    # https://ottertrail.dev/docs/api/telemetry/query-shape
+    def query_shape: (path_value project_id, ?query query) -> answer
+
+    # Metrics.
+    #
+    # Lists a project's OpenTelemetry metrics, with their kinds, units, and services.
+    #
+    # https://ottertrail.dev/docs/api/telemetry/list-metrics
+    def list_metrics: (path_value project_id, ?query query) -> answer
+
+    # Metric.
+    #
+    # Returns one metric, by its attributes: values, sums, or histogram percentiles.
+    #
+    # https://ottertrail.dev/docs/api/telemetry/metric
+    def metric: (path_value project_id, ?query query) -> answer
+
+    # Hosts.
+    #
+    # Returns a project's hosts, from the OpenTelemetry Collector's host metrics, with each host's
+    # CPU, memory, disk use, and load.
+    #
+    # https://ottertrail.dev/docs/api/telemetry/list-hosts
+    def list_hosts: (path_value project_id, ?query query) -> answer
+
+    # Host.
+    #
+    # Returns one host's CPU, memory, disk, network, and load charts.
+    #
+    # https://ottertrail.dev/docs/api/telemetry/host
+    def host: (path_value project_id, ?query query) -> answer
+
+    # Monitors.
+    #
+    # Returns a project's monitors, with each one's state, whether it is paused, and its uptime.
+    #
+    # https://ottertrail.dev/docs/api/uptime/list-checks
+    def list_checks: (path_value project_id) -> answer
+
+    # Create a monitor.
+    #
+    # Creates an `http` or `heartbeat` uptime monitor. The plan limits how many monitors a project
+    # has.
+    #
+    # Needs an API key with Read and write.
+    #
+    # https://ottertrail.dev/docs/api/uptime/create-check
+    def create_check: (path_value project_id, body body) -> answer
+
+    # Checks.
+    #
+    # Returns one monitor's response times and failures, with their causes. A heartbeat returns its
+    # uptime.
+    #
+    # https://ottertrail.dev/docs/api/uptime/check-results
+    def check_results: (path_value project_id, path_value check_id, ?query query) -> answer
+
+    # Monitor incidents.
+    #
+    # Returns one monitor's incidents, with when each started, when it ended, and why.
+    #
+    # https://ottertrail.dev/docs/api/uptime/check-incidents
+    def check_incidents: (path_value project_id, path_value check_id, ?query query) -> answer
+
+    # Recent alerts.
+    #
+    # Returns a project's alert rules, the instance's notification channels, and the project's 50
+    # most recent alerts.
+    #
+    # https://ottertrail.dev/docs/api/uptime/recent-alerts
+    def recent_alerts: (path_value project_id, ?query query) -> answer
+
+    # Change a monitor.
+    #
+    # Changes or resumes an uptime monitor from `GET /api/v1/projects/:projectId/checks`. Send only
+    # the fields to change.
+    #
+    # Needs an API key with Read and write.
+    #
+    # https://ottertrail.dev/docs/api/uptime/update-check
+    def update_check: (path_value project_id, path_value check_id, body body) -> answer
+
+    # Heartbeat ping URL.
+    #
+    # Returns a heartbeat monitor's ping URL, which its job requests on success or with `/fail` on
+    # failure. Every read writes to the audit log.
+    #
+    # Needs an API key with Read and write.
+    #
+    # https://ottertrail.dev/docs/api/uptime/ping-url
+    def ping_url: (path_value project_id, path_value check_id) -> answer
+
+    # Create an alert rule.
+    #
+    # Creates an alert rule that notifies its channels when it fires. A project has at most 50 alert
+    # rules.
+    #
+    # Needs an API key with Read and write.
+    #
+    # https://ottertrail.dev/docs/api/uptime/create-alert-rule
+    def create_alert_rule: (path_value project_id, body body) -> answer
+
+    # Change an alert rule.
+    #
+    # Changes an alert rule from `GET /api/v1/projects/:projectId/alerts`. Send its whole `name`,
+    # `kind`, `settings`, and `channelIds`.
+    #
+    # Needs an API key with Read and write.
+    #
+    # https://ottertrail.dev/docs/api/uptime/update-alert-rule
+    def update_alert_rule: (path_value project_id, path_value rule_id, body body) -> answer
+
+    # Alert.
+    #
+    # Returns one alert from `GET /api/v1/projects/:projectId/alerts`, with its firing state,
+    # acknowledgement, assignee, and history with note IDs.
+    #
+    # Needs an API key with Read and write.
+    #
+    # https://ottertrail.dev/docs/api/uptime/alert-details
+    def alert_details: (path_value project_id, path_value alert_id) -> answer
+
+    # Incident.
+    #
+    # Returns one monitor incident from `GET /api/v1/projects/:projectId/checks/:checkId/incidents`,
+    # with its open state, acknowledgement, assignee, and history with note IDs.
+    #
+    # Needs an API key with Read and write.
+    #
+    # https://ottertrail.dev/docs/api/uptime/incident-details
+    def incident_details: (path_value project_id, path_value check_id, path_value incident_id) -> answer
+
+    # Write a note on an alert.
+    #
+    # Writes a note of up to 2,000 characters on an alert. People on the alert receive an email.
+    #
+    # Needs an API key with Read and write.
+    #
+    # https://ottertrail.dev/docs/api/uptime/add-alert-note
+    def add_alert_note: (path_value project_id, path_value alert_id, body body) -> answer
+
+    # Write a note on an incident.
+    #
+    # Writes a note of up to 2,000 characters on an incident. People on the incident receive an
+    # email.
+    #
+    # Needs an API key with Read and write.
+    #
+    # https://ottertrail.dev/docs/api/uptime/add-incident-note
+    def add_incident_note: (path_value project_id, path_value check_id, path_value incident_id, body body) -> answer
+
+    # Assign an alert.
+    #
+    # Assigns an alert to a person from `GET /api/v1/projects/:projectId/people`, or removes its
+    # assignee with `null`. You cannot assign a new or returning error alert.
+    #
+    # Needs an API key with Read and write.
+    #
+    # https://ottertrail.dev/docs/api/uptime/assign-alert
+    def assign_alert: (path_value project_id, path_value alert_id, body body) -> answer
+
+    # Assign an incident.
+    #
+    # Assigns an incident to a person from `GET /api/v1/projects/:projectId/people`, or removes its
+    # assignee with `null`. The assignee receives an email.
+    #
+    # Needs an API key with Read and write.
+    #
+    # https://ottertrail.dev/docs/api/uptime/assign-incident
+    def assign_incident: (path_value project_id, path_value check_id, path_value incident_id, body body) -> answer
+
+    # Acknowledge an alert.
+    #
+    # Acknowledges a firing alert and assigns it to the key's person when unassigned. People on the
+    # alert receive an email.
+    #
+    # Needs an API key with Read and write.
+    #
+    # https://ottertrail.dev/docs/api/uptime/acknowledge-alert
+    def acknowledge_alert: (path_value project_id, path_value alert_id, body body) -> answer
+
+    # Acknowledge an incident.
+    #
+    # Acknowledges an open incident and assigns it to the key's person when unassigned. People on
+    # the incident receive an email.
+    #
+    # Needs an API key with Read and write.
+    #
+    # https://ottertrail.dev/docs/api/uptime/acknowledge-incident
+    def acknowledge_incident: (path_value project_id, path_value check_id, path_value incident_id, body body) -> answer
+
+    # Users.
+    #
+    # Returns a project's known users, each with an ID, an event count, and the first and last time
+    # seen.
+    #
+    # https://ottertrail.dev/docs/api/users/list-users
+    def list_users: (path_value project_id, ?query query) -> answer
+
+    # User.
+    #
+    # Returns one known user's events, newest first, 50 at a time, with their pages, locations,
+    # browsers, and systems.
+    #
+    # https://ottertrail.dev/docs/api/users/user
+    def user: (path_value project_id, ?query query) -> answer
+
+    # Retention.
+    #
+    # Groups known users by the week of their first event, over the last 13 weeks. Returns each
+    # group's size and how many returned in each later week.
+    #
+    # https://ottertrail.dev/docs/api/users/retention
+    def retention: (path_value project_id, ?query query) -> answer
+
+    # Sessions.
+    #
+    # Lists a project's sessions, newest first, 50 a page, for days that still keep events. Each has
+    # its pages, counts, source, location, device, and user.
+    #
+    # https://ottertrail.dev/docs/api/users/list-visits
+    def list_visits: (path_value project_id, ?query query) -> answer
+
+    # Session.
+    #
+    # Returns up to 1,000 of one session's steps in time order: page views, custom events, outbound
+    # links, downloads, not found pages, and errors.
+    #
+    # https://ottertrail.dev/docs/api/users/visit
+    def visit: (path_value project_id, ?query query) -> answer
+
+    # Audit log.
+    #
+    # Returns the instance's audit log, newest first, 50 entries a page. It records who did what,
+    # when, in which project, and with which key.
+    #
+    # Needs an API key with Read and write.
+    #
+    # https://ottertrail.dev/docs/api/instance/audit-log
+    def audit_log: (?query query) -> answer
+
+    # Usage.
+    #
+    # Returns the instance's plan usage and limits this month for events, telemetry, source maps,
+    # replays, projects, and members. `members` includes owners and open invites.
+    #
+    # Needs an API key with Read and write.
+    #
+    # https://ottertrail.dev/docs/api/instance/usage
+    def usage: () -> answer
+  end
+end
