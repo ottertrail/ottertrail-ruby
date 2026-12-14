@@ -336,6 +336,7 @@ end
 
 - Each answer is a plain Hash. Typed models of the answers are planned for a later version.
 - All of a person's keys together make 100 requests an hour on Hobby, and 300 on other plans. Above that, the instance answers 429.
+- A Read and write key makes at most 30 changes an hour. All API keys of the instance together make at most 100 changes an hour. A change is a POST, PUT, or PATCH request. Above the limit, the instance answers 429 `too_many_requests`.
 - The client sends one request at a time for each call. Its methods block until the answer comes.
 
 ## Ruby versions
